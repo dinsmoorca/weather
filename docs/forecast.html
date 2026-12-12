@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-day forecast</title>
+<style>
+:root {
+  color-scheme: dark;
+  --room:  #05090c;
+  --case:  #1b1f22;
+  --lcd:   #04080b;          /* display glass */
+  --tile:  #0a1218;
+  --line:  #1c2a33;
+  --ink:   #f2f5f4;
+  --ink-2: #a9b8bd;
+  --ink-3: #6c7f86;
+  --temp:  #e8692f;
+  --hum:   #4a94ec;
+  --wind:  #22b07d;
+  --dew:   #a98bf0;          /* dew point (2.7) */
+  --chill: #6cc8ff;          /* wind chill (2.8) */
+  --heat:  #ff6a4d;          /* heat index (2.8) */
+  --rain:  #3fb6d3;
+  --sky:   #e7c35a;
+  --warn:  #f0b93c;
+  --ok:    #45b883;
+  --digits: "DIN Alternate", "DIN Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", -apple-system, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--room); color: var(--ink); font-family: var(--font); font-variant-numeric: tabular-nums; line-height: 1.2; display: flex; justify-content: center; padding: 18px 16px; min-height: 100vh; }
+.case { width: 100%; max-width: 940px; padding: 12px; border-radius: 18px; align-self: flex-start; background: linear-gradient(180deg, #2a3034, var(--case) 40%, #121517); box-shadow: 0 24px 50px -24px #000, inset 0 1px 0 #3b4348; }
+.lcd { background: var(--lcd); border-radius: 8px; padding: 8px; display: grid; gap: 6px; }
+.tile { background: var(--tile); border-radius: 4px; padding: 8px 12px 10px; border-top: 2px solid var(--sky); min-width: 0; }
+.cap { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sky); margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+.cap span { color: var(--ink-3); font-weight: 600; letter-spacing: .04em; }
+.head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.head h1 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--sky); margin: 0; }
+.head .place { color: var(--ink-2); font-size: 14px; } .head .upd { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+.back { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; color: var(--ink); font-size: 14px; text-decoration: none; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 92px 30px minmax(0,1fr) 46px minmax(170px, 1.1fr) 110px; gap: 12px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+li.ext { cursor: default; }
+.ic { width: 28px; height: 28px; color: var(--sky); }
+.day b { display: block; font-size: 16px; } .day span { font-size: 12px; color: var(--ink-3); }
+.what div:first-child { font-size: 15px; } .what .sub { margin-top: 3px; font-size: 12px; color: var(--ink-3); }
+.snow { color: #cfe6ff; font-size: 12px; background: #16283a; border-radius: 4px; padding: 1px 6px; margin-left: 6px; white-space: nowrap; }
+.pop { position: relative; height: 34px; display: flex; align-items: flex-end; justify-content: center; }
+.pop i { position: absolute; left: 50%; bottom: 0; width: 8px; margin-left: -4px; background: var(--rain); border-radius: 2px; opacity: .8; }
+.pop span { position: relative; font-size: 12px; color: var(--rain); background: var(--tile); padding: 0 2px; }
+.range { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 6px; font-family: var(--digits); font-weight: 600; font-size: 19px; }
+.range .lo { color: var(--chill); text-align: right; } .range .hi { color: var(--temp); }
+.bar { position: relative; height: 6px; background: #13212a; border-radius: 3px; } .bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--chill), var(--temp)); }
+.wnd { text-align: right; font-size: 11px; color: var(--ink-3); }
+.om { display: block; color: #c9a7ff; font-size: 10px; margin-top: 3px; letter-spacing: .03em; }
+li.ext .day, li.ext .what, li.ext .range { opacity: .82; } li.ext .day b { color: #c9a7ff; }
+.det { grid-column: 3 / -1; font-size: 13px; color: var(--ink-2); line-height: 1.45; border-left: 2px solid var(--sky); padding-left: 10px; display: none; }
+li.open .det { display: block; } .det p { margin: 2px 0; } .det b { color: var(--ink); }
+.src { font-size: 11px; color: var(--ink-3); margin-top: 8px; line-height: 1.5; } .src a { color: var(--ink-2); }
+.msg { color: var(--ink-2); padding: 12px 2px; }
+@media (max-width: 700px) {         /* phones: day, icon and temperatures on one line, the forecast text under them */
+  li { grid-template-columns: minmax(0,1fr) 28px 118px; grid-template-areas: "day ic range" "what what what" "det det det"; gap: 4px 8px; }
+  .day { grid-area: day; } .day b { display: inline; margin-right: 6px; } .ic { grid-area: ic; } .range { grid-area: range; grid-template-columns: 28px 1fr 28px; font-size: 17px; }
+  .what { grid-area: what; } .what div:first-child { font-size: 14px; } .det { grid-area: det; }
+  .pop, .wnd { display: none; } .what .sub .pp { display: inline; }
+}
+.pp { display: none; color: var(--rain); }
+@media (max-width: 480px) { body { padding: 8px; } .case { padding: 7px; border-radius: 14px; } .head .upd { margin-left: 0; width: 100%; } }
+body.kiosk { padding: 0; } body.kiosk .case { max-width: none; border-radius: 0; }
+</style>
+</head>
+<body>
+<div class="case"><main class="lcd">
+  <div class="tile"><div class="head"><a class="back" id="back" href="index.html">‹ Weather console</a><h1>10-day forecast</h1><span class="place" id="place"></span><span class="upd" id="upd"></span></div></div>
+  <div class="tile"><p class="cap">Day by day <span>tap a day for the full National Weather Service text</span></p>
+    <ol id="days"><li class="msg">Loading the forecast…</li></ol>
+    <p class="src">Days 1–7: National Weather Service forecast for this point (<a href="https://www.weather.gov/" rel="noopener">weather.gov</a>).
+    Days 8–10: model forecast from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (NOAA GFS and other national models), shown in purple because no
+    National Weather Service forecast goes that far. Weather data by Open-Meteo.com, licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</p>
+  </div>
+</main></div>
+<script>window.WB_PUBLIC={"name": "GH Weather", "location": "hidden"};</script>
+<script src="data.js?v=1797107844"></script>
+<script>
+/* WeatherBridge 2.17 — 10-day forecast: NWS days 1-7 (12-hour periods paired into days), Open-Meteo days 8-10. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const PUB = window.WB_PUBLIC || null;
+  const keep = /[?&]kiosk=1/.test(location.search) ? "?kiosk=1" : "";
+  if (keep) document.body.classList.add("kiosk");
+  $("back").href = "index.html" + keep;
+  let D = window.WB_DATA || null, TZ, openKey = null;
+  const ICON = {
+    sun: '<circle cx="15" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 3v3M15 24v3M3 15h3M24 15h3M6.5 6.5l2.1 2.1M21.4 21.4l2.1 2.1M6.5 23.5l2.1-2.1M21.4 8.6l2.1-2.1"/></g>',
+    moon: '<path d="M19 5a10 10 0 1 0 6 15A8 8 0 0 1 19 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    cloud: '<path d="M9 22h13a5 5 0 0 0 .6-10A7 7 0 0 0 9.3 13 4.5 4.5 0 0 0 9 22z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    part: '<circle cx="11" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 3v1.5M4 10h1.5M6 5l1 1M16 5l-1 1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M11 25h11a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.2.9A4 4 0 0 0 11 25z" fill="var(--tile)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    rain: '<path d="M9 18h13a5 5 0 0 0 .6-10A7 7 0 0 0 9.3 9 4.5 4.5 0 0 0 9 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 21l-1.5 4M16 21l-1.5 4M21 21l-1.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    snow: '<path d="M9 18h13a5 5 0 0 0 .6-10A7 7 0 0 0 9.3 9 4.5 4.5 0 0 0 9 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><g fill="currentColor"><circle cx="11" cy="23" r="1.4"/><circle cx="16" cy="25" r="1.4"/><circle cx="21" cy="23" r="1.4"/></g>',
+    storm: '<path d="M9 18h13a5 5 0 0 0 .6-10A7 7 0 0 0 9.3 9 4.5 4.5 0 0 0 9 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 18l-3 5h4l-2 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    fog: '<path d="M5 11h20M7 16h18M5 21h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    warn: '<path d="M8 1.5L15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v4M8 11.8v.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+  };
+  function iconFor(text, day) {
+    const t = (text || "").toLowerCase();
+    if (/thunder|storm/.test(t)) return ICON.storm;
+    if (/snow|flurr|sleet|ice/.test(t)) return ICON.snow;
+    if (/rain|shower|drizzle/.test(t)) return ICON.rain;
+    if (/fog|haze|smoke|mist/.test(t)) return ICON.fog;
+    if (/partly|mostly sunny|mostly clear/.test(t)) return day ? ICON.part : ICON.moon;
+    if (/cloud|overcast/.test(t)) return ICON.cloud;
+    return day ? ICON.sun : ICON.moon;
+  }
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const zone = (d) => { try { new Intl.DateTimeFormat("en-US", { timeZone: d && d.tz }).format(); return d.tz; } catch (e) { return undefined; } };
+  const fmt = (ts, o) => new Intl.DateTimeFormat("en-US", Object.assign({ timeZone: TZ }, o)).format(new Date(ts * 1000));
+  const dkey = (ts) => fmt(ts, { year: "numeric", month: "2-digit", day: "2-digit" });
+  function snowText(p) {      // NWS text: "New snow accumulation of 1 to 2 inches possible", "around an inch", "less than half an inch"
+    const m = /snow accumulation of ([^.]*?)(?: possible| expected|\.)/i.exec((p && p.detailed) || "");
+    if (!m || /little or no/i.test(m[0])) return "";
+    return m[1].replace(/ to /, "–").replace(/ inches?/, " in").replace(/^around an? /, "~").replace(/^less than (half )?an? in.*$/, "<1 in").replace(/^around /, "~");
+  }
+  function days() {
+    const F = D.forecast || {}, P = F.periods || [], out = [], byKey = {};
+    P.forEach((p) => {
+      if (!p.start) return;
+      const k = dkey(p.start);
+      let d = byKey[k];
+      if (!d) { d = byKey[k] = { key: k, t: p.start, src: "nws" }; out.push(d); }
+      if (p.day && !d.dayP) d.dayP = p; else if (!p.day && !d.nightP) d.nightP = p;
+    });
+    out.forEach((d, i) => {
+      const a = d.dayP, n = d.nightP;
+      d.name = i === 0 ? (a ? "Today" : "Tonight") : fmt(d.t, { weekday: "long" });
+      d.short = (a || n).short; d.sub = a && n ? "Night: " + n.short : "";
+      d.hi = a ? a.temp : null; d.lo = n ? n.temp : null; d.day = !!a;
+      d.pop = Math.max(a && a.pop != null ? a.pop : -1, n && n.pop != null ? n.pop : -1); if (d.pop < 0) d.pop = null;
+      d.wind = (a || n).wind ? (a || n).wind.trim() : "";
+      d.snow = snowText(a) || snowText(n);
+      d.det = [a, n].filter(Boolean);
+    });
+    const have = new Set(out.map((d) => d.key));
+    (F.extended || []).forEach((e) => {
+      const k = dkey(e.date + 43200);
+      if (have.has(k) || out.length >= 10 || e.date + 86400 < Date.now() / 1000) return;
+      if (out.length && e.date < out[out.length - 1].t - 43200) return;
+      out.push({ key: k, t: e.date + 43200, src: "om", name: fmt(e.date + 43200, { weekday: "long" }), short: e.short || "", sub: "", hi: e.hi, lo: e.lo, day: true,
+                 pop: e.pop, wind: e.wind != null ? e.wind + " mph " + (e.dir || "") : "", snow: e.snow >= 0.1 ? (e.snow < 1 ? "<1 in" : Math.round(e.snow) + " in") : "", det: [] });
+    });
+    // a day's low is the following night's (NWS pairs day + night); the last NWS day may lack one
+    return out.slice(0, 10);
+  }
+  function render() {
+    if (!D) return;
+    TZ = zone(D);
+    $("place").textContent = D.station || "";
+    const F = D.forecast || {}, list = days();
+    $("upd").textContent = (F.updated ? "NWS forecast " + fmt(F.updated, { hour: "numeric", minute: "2-digit" }) : "") +
+      (F.extendedAt ? " · Open-Meteo " + fmt(F.extendedAt, { hour: "numeric", minute: "2-digit" }) : "");
+    if (!list.length) { $("days").innerHTML = '<li class="msg">' + (F.error ? "Forecast not available right now." : "Loading the forecast…") + "</li>"; return; }
+    const temps = []; list.forEach((d) => { if (d.hi != null) temps.push(d.hi); if (d.lo != null) temps.push(d.lo); });
+    const lo = Math.min(...temps) - 2, hi = Math.max(...temps) + 2, X = (v) => (v - lo) / (hi - lo) * 100;
+    if (openKey == null) openKey = list[0].key;
+    $("days").innerHTML = list.map((d) => {
+      const a = d.lo != null ? X(d.lo) : X(d.hi), b = d.hi != null ? X(d.hi) : X(d.lo);
+      return '<li class="' + (d.src === "om" ? "ext" : "") + (d.key === openKey && d.det.length ? " open" : "") + '" data-k="' + d.key + '">' +
+        '<div class="day"><b>' + esc(d.name) + "</b><span>" + fmt(d.t, { month: "short", day: "numeric" }) + "</span></div>" +
+        '<svg class="ic" viewBox="0 0 30 30" aria-hidden="true">' + iconFor(d.short, d.day) + "</svg>" +
+        '<div class="what"><div>' + esc(d.short) + (d.snow ? ' <span class="snow">❄ ' + esc(d.snow) + "</span>" : "") + '</div><div class="sub">' + (esc(d.sub) || "&nbsp;") +
+          (d.pop != null ? ' <span class="pp">· ' + d.pop + "%</span>" : "") + (d.src === "om" ? ' <span class="pp" style="color:#c9a7ff">· Open-Meteo</span>' : "") + "</div></div>" +
+        '<div class="pop">' + (d.pop != null ? '<i style="height:' + d.pop + '%"></i><span>' + d.pop + "%</span>" : "") + "</div>" +
+        '<div class="range"><span class="lo">' + (d.lo != null ? d.lo + "°" : "") + '</span><div class="bar"><i style="left:' + Math.min(a, b).toFixed(0) + "%;width:" + Math.max(2, Math.abs(b - a)).toFixed(0) + '%"></i></div><span class="hi">' + (d.hi != null ? d.hi + "°" : "") + "</span></div>" +
+        '<div class="wnd">' + esc(d.wind) + (d.src === "om" ? '<span class="om">Open-Meteo</span>' : "") + "</div>" +
+        (d.det.length ? '<div class="det">' + d.det.map((p) => "<p><b>" + esc(p.name) + "</b> " + esc(p.detailed || p.short) + "</p>").join("") + "</div>" : "") + "</li>";
+    }).join("");
+  }
+  $("days").addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-k]"); if (!li || li.classList.contains("ext")) return;
+    openKey = openKey === li.dataset.k ? "" : li.dataset.k; render();
+  });
+  render();
+  if (location.protocol.startsWith("http")) {
+    const load = () => fetch(PUB ? "data.json?t=" + Date.now() : "data.json", { cache: "no-store" }).then((r) => r.ok ? r.json() : null)
+      .then((j) => { if (j && (!D || j.generated >= D.generated)) { D = j; render(); } }).catch(() => {});
+    load(); setInterval(load, PUB ? 120000 : 60000);
+    addEventListener("pageshow", (e) => { if (e.persisted) load(); });
+  }
+})();
+</script>
+</body>
+</html>
